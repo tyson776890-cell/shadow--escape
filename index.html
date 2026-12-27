@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#070716"><title>Shadow Escape</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="game" aria-label="Shadow Escape game"></canvas>
+<div id="hud" hidden><span>Score <b id="score">0</b></span><span>Coins <b id="coins">0</b></span><button id="pause">Pause</button></div>
+<button id="mute">Sound on</button>
+<section id="menu" class="screen">
+  <h1>SHADOW<br>ESCAPE</h1><p>Outrun the neon city.</p>
+  <p>High score <b id="best">0</b></p>
+  <button class="big" id="play">Play</button>
+  <details><summary>Instructions</summary>
+    <p>Phone: swipe up or tap to jump, swipe down to slide.</p>
+    <p>PC: Space, W or Up to jump. S or Down to slide. P pauses, M mutes.</p>
+    <p>Jump over crates and spinning mines. Slide under laser gates. Grab coins for 25 points.</p>
+  </details>
+</section>
+<section id="paused" class="screen" hidden><h2>Paused</h2><button class="big" id="resume">Resume</button><button id="quit">Main menu</button></section>
+<section id="over" class="screen" hidden><h2>Caught!</h2><p id="record"></p>
+  <p>Final score <b id="final">0</b></p><p>Coins collected <b id="got">0</b></p>
+  <button class="big" id="restart">Restart</button><button id="home">Main menu</button></section>
+<script src="game.js"></script></body></html>
