@@ -8,6 +8,7 @@ let state = 'menu', speed, dist, coins, score, t = 0, last = 0, nextSpawn;
 let obstacles = [], pickups = [], particles = [];
 const p = { x: 80, y: 0, vy: 0, slide: 0, air: false, queued: false };
 let best = 0;
+let MP = null; // set by multiplayer.js only during a multiplayer match
 try { best = Number(localStorage.getItem('shadowEscapeBest')) || 0; } catch (e) {}
 $('best').textContent = best;
 
@@ -64,10 +65,11 @@ function start() {
   show(''); hud();
 }
 function toMenu() { state = 'menu'; obstacles = []; pickups = []; particles = []; p.y = ground; p.slide = 0; p.air = false; show('menu'); }
-function pause() { if (state === 'play') { state = 'paused'; show('paused'); } }
+function pause() { if (state === 'play' && !MP) { state = 'paused'; show('paused'); } }
 function resume() { initAudio(); state = 'play'; show(''); }
 function hud() { $('score').textContent = score; $('coins').textContent = coins; }
 function gameOver() {
+  if (MP) return MP.died();
   state = 'over';
   tone(330, 0.8, 'sawtooth', 0.2, 40);
   if (navigator.vibrate) navigator.vibrate(120);
@@ -91,6 +93,7 @@ function slide() {
   else p.slide = CFG.slideTime;
 }
 addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
   if (e.code === 'KeyM') return toggleMute();
   if (e.code === 'KeyP' || e.code === 'Escape') return state === 'paused' ? resume() : pause();
   if (state !== 'play') return;
@@ -114,16 +117,16 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 addEventListener('resize', resize);
 
 // ===== World =====
-function spawn() {
-  const r = Math.random(), x = W + 40;
+function spawn(rnd = Math.random, x = W + 40, v = speed) {
+  const r = rnd();
   const type = r < 0.4 ? 'crate' : r < 0.7 ? 'gate' : 'mine';
   if (type === 'crate') obstacles.push({ type, x, y: ground - 42, w: 40, h: 42, v: 0 });
   if (type === 'gate') obstacles.push({ type, x, y: ground - 220, w: 34, h: 175, v: 0 });
   if (type === 'mine') obstacles.push({ type, x, y: ground - 38, w: 38, h: 38, v: 60 });
   // coins sit in the safe gap after the obstacle
-  const gap = speed * (1.05 + Math.random() * 0.6);
-  if (Math.random() < 0.75) {
-    const high = Math.random() < 0.4;
+  const gap = v * (1.05 + rnd() * 0.6);
+  if (rnd() < 0.75) {
+    const high = rnd() < 0.4;
     for (let i = 0; i < 5; i++)
       pickups.push({ x: x + gap * 0.4 + i * 34, y: ground - 30 - (high ? Math.sin(i / 4 * Math.PI) * 60 + 30 : 0) });
   }
@@ -134,24 +137,28 @@ function burst(x, y, color, n) {
     particles.push({ x, y, color, vx: (Math.random() - 0.5) * 320, vy: (Math.random() - 0.7) * 320, life: 0.6 });
 }
 function update(dt) {
-  speed = Math.min(CFG.maxSpeed, speed + CFG.accel * dt);
-  dist += speed * dt; nextSpawn -= speed * dt;
-  if (nextSpawn <= 0) spawn();
+  if (MP) MP.advance(); // shared, clock-based course
+  else {
+    speed = Math.min(CFG.maxSpeed, speed + CFG.accel * dt);
+    dist += speed * dt; nextSpawn -= speed * dt;
+    if (nextSpawn <= 0) spawn();
+  }
   p.slide = Math.max(0, p.slide - dt);
   if (p.air) {
     p.vy += CFG.gravity * dt; p.y += p.vy * dt;
     if (p.y >= ground) { p.y = ground; p.vy = 0; p.air = false; if (p.queued) p.slide = CFG.slideTime; p.queued = false; }
   }
   const h = p.slide > 0 ? 34 : 70, left = p.x - 13, right = p.x + 13, top = p.y - h;
-  for (const o of obstacles) o.x -= (speed + o.v) * dt;
+  if (!MP) for (const o of obstacles) o.x -= (speed + o.v) * dt;
   for (const k of pickups) {
-    k.x -= speed * dt;
-    if (k.x > left - 12 && k.x < right + 12 && k.y > top - 12 && k.y < p.y + 12) {
+    if (!MP) k.x -= speed * dt;
+    if (!(MP && MP.dead) && k.x > left - 12 && k.x < right + 12 && k.y > top - 12 && k.y < p.y + 12) {
       k.got = true; coins++; burst(k.x, k.y, '#ffd24a', 12); tone(880, 0.15, 'square', 0.07, 1760);
     }
   }
   obstacles = obstacles.filter(o => o.x > -80);
   pickups = pickups.filter(k => !k.got && k.x > -20);
+  if (MP && MP.dead) return; // spectating
   score = Math.floor(dist / 20) + coins * CFG.coinPoints; hud();
   if (obstacles.some(o => right > o.x + 4 && left < o.x + o.w - 4 && p.y > o.y + 4 && top < o.y + o.h)) gameOver();
 }
@@ -187,6 +194,7 @@ function runner() {
   circle(x + 8, y - 64, 10, '#eef'); rect(x + 9, y - 67, 11, 4, '#ff3d9a');
 }
 function draw() {
+  if (window.R3D) { if (MP) MP.draw(); return R3D.render(); }
   const g = c.createLinearGradient(0, 0, 0, ground);
   g.addColorStop(0, '#05051a'); g.addColorStop(1, '#3a1464');
   rect(0, 0, W, H, g);
@@ -203,7 +211,8 @@ function draw() {
     if (o.type === 'mine') { const x = o.x + 19, y = o.y + 19; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - t * 8; circle(x + Math.cos(a) * 16, y + Math.sin(a) * 16, 4, '#ff8a3d'); } circle(x, y, 14, '#ff3d55'); circle(x, y, 5, '#fff'); }
   }
   for (const k of pickups) { const w = Math.abs(Math.cos(t * 5 + k.x / 60)) * 9 + 2; circle(k.x, k.y, 11, '#ffd24a33'); c.fillStyle = '#ffd24a'; c.beginPath(); c.ellipse(k.x, k.y, w, 10, 0, 0, 7); c.fill(); }
-  if (state !== 'over') runner();
+  if (state !== 'over' && !(MP && MP.dead)) runner();
+  if (MP) MP.draw();
   for (const q of particles) { c.globalAlpha = Math.max(0, q.life / 0.6); circle(q.x, q.y, 3, q.color); }
   c.globalAlpha = 1;
 }

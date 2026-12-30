@@ -10,6 +10,7 @@
   <h1>SHADOW<br>ESCAPE</h1><p>Outrun the neon city.</p>
   <p>High score <b id="best">0</b></p>
   <button class="big" id="play">Play</button>
+  <button id="multi">Multiplayer</button>
   <details><summary>Instructions</summary>
     <p>Phone: swipe up or tap to jump, swipe down to slide.</p>
     <p>PC: Space, W or Up to jump. S or Down to slide. P pauses, M mutes.</p>
@@ -20,4 +21,14 @@
 <section id="over" class="screen" hidden><h2>Caught!</h2><p id="record"></p>
   <p>Final score <b id="final">0</b></p><p>Coins collected <b id="got">0</b></p>
   <button class="big" id="restart">Restart</button><button id="home">Main menu</button></section>
-<script src="game.js"></script></body></html>
+<section id="mpjoin" class="screen" hidden><h2>Multiplayer</h2>
+  <input id="name" maxlength="14" placeholder="Your name" aria-label="Your name">
+  <button class="big" id="create">Create room</button>
+  <input id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocapitalize="characters">
+  <button id="join">Join room</button><p class="msg" role="status"></p><button id="mpback">Back</button></section>
+<section id="mproom" class="screen" hidden><h2 id="roomcode"></h2><p>Share this code with friends.</p><ul id="players"></ul>
+  <button class="big" id="startmatch">Start match</button><p class="msg" role="status"></p><button id="leave">Leave room</button></section>
+<section id="mpover" class="screen" hidden><h2 id="winner"></h2><button class="big" id="tolobby">Back to lobby</button></section>
+<div id="banner" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js"></script><script src="render3d.js"></script><script src="multiplayer.js"></script></body></html>
