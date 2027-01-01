@@ -5,7 +5,7 @@ const path = require('path');
 const { Server } = require('socket.io');
 
 const PORT = process.env.PORT || 3000;
-const MIN = Number(process.env.MIN_PLAYERS) || 5;
+const MIN = Number(process.env.MIN_PLAYERS) || 2;
 const MAX = 8;
 const COUNTDOWN = 3000;
 const rooms = new Map();
