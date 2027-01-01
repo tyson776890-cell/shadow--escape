@@ -1,7 +1,7 @@
 'use strict';
 // Leave '' when the Node server also serves the game. If the page is hosted elsewhere
 // (e.g. GitHub Pages), put your server address here, e.g. 'https://your-app.onrender.com'
-const SERVER_URL = 'https://YOUR-RENDER-SERVICE.onrender.com';
+const SERVER_URL = 'https://shadow-escape-2.onrender.com';
 (() => {
   let socket, room, match = null, timer, lastSend = 0;
   const msg = text => document.querySelectorAll('.msg').forEach(e => e.textContent = text);
