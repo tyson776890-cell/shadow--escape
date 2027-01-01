@@ -52,13 +52,7 @@ const SERVER_URL = 'https://shadow-escape-2.onrender.com';
   }
   function onRoom(r) {
     room = r;
-    console.log("ROOM DEBUG:", {
-  players: r.players.length,
-  min: r.min,
-  phase: r.phase,
-  host: r.host,
-  myId: socket.id
-});
+    msg(`DEBUG: Players=${r.players.length}, MIN=${r.min}, Phase=${r.phase}`);
     $('roomcode').textContent = r.code;
     $('players').replaceChildren(...r.players.map(q => {
       const li = document.createElement('li');
